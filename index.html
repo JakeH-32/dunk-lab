@@ -32,7 +32,7 @@
   <!-- The ribbon of light behind the menu (#glow) and in the takeoff / dunk wipe (#wipe). css/style.css uses this same
        URL, so it is fetched once; the glow fades in when it has arrived. -->
   <link rel="preload" as="image" href="assets/brand/glow_ribbon.jpg?v=44" onload="document.documentElement.classList.add('glow')">
-  <link rel="stylesheet" href="css/style.css?v=46">
+  <link rel="stylesheet" href="css/style.css?v=49">
   <!-- Live WebGL2 court behind the page (js/court.js). Decided before CSS paints, so browsers that will render it
        don't download the static background.jpg; main.js removes the class again if the court can't start. -->
   <script>if (window.WebGL2RenderingContext && !/[?&]court=off(&|$)/.test(location.search)) document.documentElement.classList.add("court");</script>

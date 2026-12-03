@@ -129,13 +129,19 @@ button { font-family: inherit; }
 
 /* .menu and .subtitle are classes, not ids, because the wipe shows a copy of the menu for a moment (.menu-ghost) */
 .menu { display: flex; flex-direction: column; align-items: center; width: 100%; }
+/* Desktop: the title keeps one place and one size on both menu screens, so choosing a takeoff changes only what is
+   under it (the wipe leaves a title that hasn't moved alone: js/main.js `still`). The menu hangs from a fixed top,
+   placed so the taller screen (the dunk list, about --menu-h high) sits in the middle of the window. */
+@media (min-width: 900px) {
+  .menu { --menu-h: 572px; align-self: start; margin-top: max(0px, calc((100dvh - 56px - var(--menu-h)) / 2)); }
+}
 
 .title { display: flex; flex-direction: column; align-items: center; }
 
 /* The gold wordmark, with a slow light sweep: a highlight gradient masked to the logo's shape. */
 .logo {
   position: relative;
-  width: min(560px, 92vw); /* the wordmark, the rule and the cards share their left and right edges */
+  width: min(624px, 92vw); /* a little wider than the cards: it reaches 32 px past them on each side */
   aspect-ratio: 1202 / 147;
   margin: 10px 0 0;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
@@ -170,15 +176,16 @@ button { font-family: inherit; }
 
 .subtitle {
   margin: 16px 0 22px;
-  /* starts on the same line as the card labels (the cards' 32 px inset) */
+  /* centred under the wordmark (a loose line of text reads as a caption for the title, not as a row of the list);
+     the left padding balances the letter-spacing that trails the last letter */
   width: min(560px, 92vw);
   box-sizing: border-box;
-  padding-left: 32px;
+  padding-left: 0.24em;
   color: #c3c8cf;
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.24em;
-  text-align: left;
+  text-align: center;
 }
 
 .list {
@@ -344,6 +351,7 @@ html.glow.glow-gl.wiping #glow { animation: glow-dip var(--wipe-dur) ease-in-out
      cross the whole window whatever the menu's own size.
    - #wipe holds two copies of the ribbon (one a blurred echo), rotated and scaled, sweeping with the edge. */
 .menu-ghost { position: fixed; z-index: 1; margin: 0; pointer-events: none; }
+.menu-ghost .menu { margin-top: 0; } /* the copy sits where the menu was: its box already includes the offset */
 .wipe-a { -webkit-mask-image: linear-gradient(100deg, #000 0 48.6%, transparent 51.4% 100%); mask-image: linear-gradient(100deg, #000 0 48.6%, transparent 51.4% 100%); }
 .wipe-b { -webkit-mask-image: linear-gradient(100deg, transparent 0 48.6%, #000 51.4% 100%); mask-image: linear-gradient(100deg, transparent 0 48.6%, #000 51.4% 100%); }
 .wipe-a, .wipe-b {
@@ -828,7 +836,7 @@ html.court #frame:not(.landed) #sfx-toggle { opacity: 0; pointer-events: none; }
   .banner { margin: 0 0 1.5cqw; }
   .card { font-size: 18px; min-height: 56px; padding: 0 24px; }
   .list { gap: 12px; }
-  .subtitle { font-size: 11px; margin: 14px 0 16px; padding-left: 24px; letter-spacing: 0.14em; }
+  .subtitle { font-size: 11px; margin: 14px 0 16px; padding-left: 0.14em; letter-spacing: 0.14em; }
   .key { font-size: 11px; letter-spacing: 0.06em; padding: 12px 10px; gap: 6px; }
   .controls { gap: 8px; grid-template-columns: repeat(2, 1fr); }
   #key-slow { grid-column: span 2; }
