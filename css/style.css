@@ -235,14 +235,15 @@ button { font-family: inherit; }
 }
 .tip b { display: block; color: var(--gold); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; }
 .tip span { display: block; margin-top: 7px; color: #ccd0d6; font: 400 14px/1.4 Inter, sans-serif; }
-.card:hover .tip { opacity: 1; transform: translate(0, -50%); }
-.card:hover { z-index: 2; }
+/* shown on hover and on keyboard focus */
+.card:hover .tip, .card:focus-visible .tip { opacity: 1; transform: translate(0, -50%); }
+.card:hover, .card:focus-visible { z-index: 2; }
 .tip[data-side="left"] { left: auto; right: calc(100% + 18px); transform: translate(6px, -50%); }
-.card:hover .tip[data-side="left"] { transform: translate(0, -50%); }
+.card:hover .tip[data-side="left"], .card:focus-visible .tip[data-side="left"] { transform: translate(0, -50%); }
 .tip[data-side="below"] { left: 50%; top: calc(100% + 10px); transform: translate(-50%, -6px); }
-.card:hover .tip[data-side="below"] { transform: translate(-50%, 0); }
+.card:hover .tip[data-side="below"], .card:focus-visible .tip[data-side="below"] { transform: translate(-50%, 0); }
 .tip[data-side="above"] { left: 50%; top: auto; bottom: calc(100% + 10px); transform: translate(-50%, 6px); }
-.card:hover .tip[data-side="above"] { transform: translate(-50%, 0); }
+.card:hover .tip[data-side="above"], .card:focus-visible .tip[data-side="above"] { transform: translate(-50%, 0); }
 
 /* ---------- icons (white PNGs used as masks so CSS can colour them) ---------- */
 
@@ -453,6 +454,17 @@ html.court #frame:not(.landed) #sfx-toggle { opacity: 0; pointer-events: none; }
   container-type: inline-size;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Auto-fade (js/radio.js wake): with a mouse, the corner radio steps back to a faint ghost 2 s after the pointer
+   leaves it, slowly, and returns quickly when the pointer comes back. It stays findable and clickable. Phones
+   (no hover, radio docked at the bottom) keep it solid. */
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  #radio-dock { transition: opacity 0.25s ease-out; }
+  #radio-dock.idle { opacity: 0.1; transition: opacity 1.4s ease-in-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #radio-dock, #radio-dock.idle { transition: none; }
 }
 
 .banner {

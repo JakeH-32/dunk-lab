@@ -5,7 +5,7 @@ import { Court, DEFAULT_CAMERA } from "./court.js?v=31";
 import { CutoutLayer } from "./cutout.js?v=32";
 import { DIFFICULTY, DUNKS, TAKEOFFS } from "./data.js?v=29";
 import { LineFX } from "./fx.js?v=30";
-import { Radio } from "./radio.js?v=35";
+import { Radio } from "./radio.js?v=36";
 import { DunkSfx } from "./sfx.js?v=37";
 import { play, unlock } from "./sound.js?v=35";
 // cache-buster for the clip videos (bump when a clip is replaced under the same name)
@@ -388,29 +388,43 @@ video.addEventListener("pause", () => pauseKey.classList.add("paused"));
 const real = $("#real");
 const split = $("#split");
 let splitPos = 0;
+let realKey = null; // the clip whose real footage the slider can show
 function setSplit(f) {
   splitPos = Math.min(1, Math.max(0, f));
   frame.style.setProperty("--split", splitPos * 100 + "%");
   frame.style.setProperty("--split-line", splitPos > 0 && splitPos < 1 ? 1 : 0);
   split.setAttribute("aria-valuenow", Math.round(splitPos * 100));
+  if (splitPos > 0) needReal();
+  syncReal();
+}
+// The real footage is only fetched once the slider is used (or about to be: the pointer is over its knob). Most
+// visits never touch it, and with the live court the same footage is already inside the packed clip, so loading it
+// with every dunk downloaded and decoded it twice.
+function needReal() {
+  if (!realKey || real.getAttribute("src")) return;
+  real.src = `clips/real/${realKey}.mp4${CLIP_V}`;
+  real.playbackRate = video.playbackRate;
 }
 function loadReal(key) {
   const has = !!key && REAL.has(key);
-  split.hidden = !has;
-  $("#slide-hint").hidden = !has;
-  setSplit(0);
-  if (has) {
-    real.src = `clips/real/${key}.mp4${CLIP_V}`;
-    real.playbackRate = video.playbackRate;
-    if (!video.paused) real.play().catch(() => {});
-  } else {
-    real.pause();
+  realKey = has ? key : null;
+  real.pause();
+  if (real.getAttribute("src")) {
     real.removeAttribute("src");
     real.load();
   }
+  split.hidden = !has;
+  $("#slide-hint").hidden = !has;
+  setSplit(0);
 }
 function syncReal() {
-  if (!real.getAttribute("src") || real.readyState < 2) return;
+  if (!real.getAttribute("src")) return;
+  // not on screen (slider at 0, or ON COURT, which hides the wipe): don't keep a second decoder running
+  if (splitPos === 0 || mode === 0) {
+    if (!real.paused) real.pause();
+    return;
+  }
+  if (real.readyState < 2) return;
   const base = video.playbackRate;
   if (video.paused) {
     if (!real.paused) real.pause();
@@ -433,6 +447,17 @@ function syncReal() {
   else setTimeout(() => { syncReal(); syncLoop(); }, 50);
 })();
 for (const type of ["pause", "play", "seeked", "ratechange"]) video.addEventListener(type, syncReal);
+real.addEventListener("loadeddata", syncReal); // fetched while the clip is paused: show the paused frame
+split.addEventListener("pointerenter", needReal);
+// keyboard: the slider is focusable; arrows move it 5 %, Home / End jump to the ends (C still cycles 0 / 50 / 100 %)
+split.addEventListener("keydown", (e) => {
+  const step = { ArrowLeft: -0.05, ArrowDown: -0.05, ArrowRight: 0.05, ArrowUp: 0.05 }[e.key];
+  if (step) setSplit(splitPos + step);
+  else if (e.key === "Home") setSplit(0);
+  else if (e.key === "End") setSplit(1);
+  else return;
+  e.preventDefault();
+});
 split.addEventListener("pointerdown", (e) => {
   split.setPointerCapture(e.pointerId);
   split.classList.add("dragging");
@@ -456,7 +481,7 @@ $("#key-replay").addEventListener("click", () => {
 const togglePause = () => (video.paused ? video.play().catch(() => {}) : video.pause());
 pauseKey.addEventListener("click", togglePause);
 // Keyboard shortcuts, the same as the Unreal build. Player: Space pause/play, R replay, V view, S slow-mo, C real footage,
-// M sound effects on/off (web only), Backspace/Esc back. Menu: 1-3 pick a takeoff, 1-6 pick a dunk, Backspace/Esc back to the takeoffs.
+// M sound effects on/off, Backspace/Esc back. Menu: 1-3 pick a takeoff, 1-6 pick a dunk, Backspace/Esc back to the takeoffs.
 // Handled keys are stopped before they reach a focused button, which would otherwise also be pressed.
 const PLAYER_KEYS = {
   Space: ["select", () => togglePause()],

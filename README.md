@@ -6,9 +6,9 @@ Pick a takeoff, pick a dunk, and watch it as 2D line art, with a retro car stere
 corner. This is the browser version of my Unreal Engine 5 class project. It runs on phones too.
 
 - **Menu:** takeoff style (One Foot, Two Foot, Off Vert), then the dunk. Dunks without a clip yet
-  show "COMING SOON".
+  are left off the list (`HIDE_MISSING` in `js/main.js`; set it to false to show them as "COMING SOON").
 - **Player:** looping clip in a chrome monitor frame, with View, Replay, Pause/Play and Back.
-- **VIEW (GPU line art, WebGL2):** seven line-art views, after the 3D COURT view (see Live court
+- **VIEW (GPU line art, WebGL2):** seven line-art views, after the ON COURT view (see Live court
   below). Each has a short explanation beside the video.
   1. **Line art** (the clip itself)
   2. **Distance:** every pixel's distance to the nearest line. It's computed live with the Jump
@@ -26,7 +26,7 @@ corner. This is the browser version of my Unreal Engine 5 class project. It runs
   `Tools/FXLab/motion`.
 - **Phone support:** the fields pack coordinates into RGBA8, so it also runs on phones without float
   render targets.
-- **Radio:** five stations with presets, ‹ › tuning, volume (drag the left knob, use − / +, or scroll),
+- **Radio:** six stations with presets, ‹ › tuning, volume (drag the left knob, use − / +, or scroll),
   power, a static burst between stations, and auto-advance to the next song.
 - **Sound effects (`js/sfx.js`):** footsteps, sneaker squeaks, dribbles, the takeoff, the rim and net, and the landing,
   synced to every clip. They play quietly under the radio, and the radio dips a little at the dunk. The speaker
@@ -38,7 +38,7 @@ corner. This is the browser version of my Unreal Engine 5 class project. It runs
   - **The sounds** are real recordings: basketballs on hardwood and concrete, sneakers and squeaks in a gym, rims,
     and a net. They come from the free Adobe Audition sound effects and from Mixkit, and neither needs attribution.
     `Tools/FXLab/sfx/build_sfxlib.py` in the Unreal project cuts them into one-shots, with 3-6 variations of each.
-    Outdoor clips use the concrete versions. A sound never repeats its last variation. The credits and licenses are
+    Every clip uses the indoor (hardwood) set. A sound never repeats its last variation. The credits and licenses are
     in `Audio/SFXLib/CREDITS.md` there. Only the mixed sprite is published here, never the original files.
   - **Assets:** `tools/sync_assets.py` packs the sounds into one MP3 sprite, `assets/audio/sfx/sfx.mp3`, with the
     map `sfx.json`, and copies the events to `events.json`.
@@ -62,7 +62,7 @@ corner. This is the browser version of my Unreal Engine 5 class project. It runs
     camera's 720×1280 picture, so the clip's hoop lands on the 3D hoop and the court around the bezel
     continues the shot. The video appears when the camera lands. Back to Menu flies back.
     With `prefers-reduced-motion` it cuts instead.
-  - **3D COURT view** (`js/cutout.js`; the default after landing, first in the VIEW cycle): the
+  - **ON COURT view** (`js/cutout.js`; the default after landing, first in the VIEW cycle): the
     dunker is cut out of the real footage and drawn in the video's place over the court. The mattes
     are SAM 2.1 masks from `Tools/FXLab/cutout` in the Unreal project. The bezel fades away, and the
     3D hoop is where the real one was.

@@ -108,8 +108,32 @@ export class Radio {
       if (this.power) this.tune(this.nextWithSong(this.preset), { quiet: true });
     });
 
+    // Auto-fade: the radio steps back to a faint ghost when the pointer has been off it for 2 s, and comes back when
+    // the pointer returns, a key inside it has focus, or the station changes (so the banner is seen). CSS applies
+    // it only where there is a mouse and the radio sits in the corner (#radio-dock.idle); phones keep it solid.
+    this.dock = dock;
+    this.idleTimer = 0;
+    dock.addEventListener("pointerenter", () => this.wake(0));
+    dock.addEventListener("pointerleave", () => this.wake());
+    dock.addEventListener("focusin", () => this.wake(0));
+    dock.addEventListener("focusout", () => this.wake());
+    dock.addEventListener("pointerup", () => this.wake()); // end of a knob drag that finished outside the radio
+    this.wake(6000); // on show for a moment when the page opens
+
     this.loop = this.loop.bind(this);
     this.update();
+  }
+
+  // Show the radio; after `ms` without the pointer or focus on it, let it fade (0 = stay until the pointer leaves).
+  wake(ms = 2000) {
+    this.dock.classList.remove("idle");
+    clearTimeout(this.idleTimer);
+    if (!ms) return;
+    this.idleTimer = setTimeout(() => {
+      const busy = this.dock.matches(":hover") || this.dock.contains(document.activeElement) || this.dragging;
+      if (busy) this.wake();
+      else this.dock.classList.add("idle");
+    }, ms);
   }
 
   freqToPos(f) {
@@ -153,6 +177,7 @@ export class Radio {
   tune(i, { quiet = false } = {}) {
     this.preset = i;
     this.gain = 0;
+    if (this.dock && !this.dock.matches(":hover")) this.wake(3600); // long enough for the station banner
     this.showBanner();
     const st = STATIONS[i];
     if (this.power && unlocked()) {
@@ -171,7 +196,7 @@ export class Radio {
   }
 
   step(d) {
-    this.tune((this.preset + d + 6) % 6);
+    this.tune((this.preset + d + STATIONS.length) % STATIONS.length);
   }
 
   togglePower() {
@@ -204,6 +229,7 @@ export class Radio {
     let lastStep = 0;
     k.addEventListener("pointerdown", (e) => {
       k.setPointerCapture(e.pointerId);
+      this.dragging = true; // keeps the radio awake while the pointer strays off it (see wake)
       startY = e.clientY;
       startV = this.volume;
       lastStep = Math.round(this.volume * 30);
@@ -222,6 +248,7 @@ export class Radio {
         play("detent", { volume: 0.8, rate: 0.88 + this.volume * 0.24 });
       }
     });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) k.addEventListener(type, () => (this.dragging = false));
     k.addEventListener("wheel", (e) => {
       e.preventDefault();
       this.stepVolume(e.deltaY < 0 ? 0.1 : -0.1);
