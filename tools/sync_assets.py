@@ -14,7 +14,8 @@ Run again whenever clips, songs or art change in the Unreal project:
   and the per-clip events <unreal>/Tools/FXLab/sfx/events.json -> assets/audio/sfx/events.json (js/sfx.js)
 - Art:    ChatGPT's PNGs in <unreal>/Inbox               -> assets/ui/ (icons), assets/radio/
 - Brand:  <unreal>/Tools/Brand/final (logo, monogram, icons, kit/) -> assets/brand/, plus the 1200x630
-  share image assets/brand/og.jpg, and the per-clip cameras final/clip_cameras.json -> assets/brand/
+  share image assets/brand/og.jpg, the menu's ribbon of light final/glow_ribbon.png -> assets/brand/glow_ribbon.jpg,
+  and the per-clip cameras final/clip_cameras.json -> assets/brand/
   Big opaque images become JPEG and big transparent ones WebP, so phones load quickly.
 Also writes js/clips.js, the list of clips that exist (the menu greys out the rest).
 """
@@ -45,10 +46,12 @@ def copy(src, *dst):
     shutil.copyfile(src, out(*dst))
 
 
-def image(src, dst_dir, name, max_w=None, fmt=None, quality=86):
+def image(src, dst_dir, name, max_w=None, fmt=None, quality=86, black=0):
     im = Image.open(src)
     if max_w and im.width > max_w:
         im = im.resize((max_w, round(im.height * max_w / im.width)), Image.LANCZOS)
+    if black:  # crush the black point: levels 0..black become 0, the rest is stretched back to 0..255
+        im = im.convert("RGB").point(lambda v: max(0, round((v - black) * 255 / (255 - black))))
     if fmt == "jpg":
         im.convert("RGB").save(out(dst_dir, name + ".jpg"), quality=quality, optimize=True)
     elif fmt == "webp":
@@ -252,6 +255,11 @@ white = Image.new("RGBA", mask.size, (255, 255, 255, 0))
 white.putalpha(mask)
 white.save(out("assets", "brand", "logo_mask.png"), optimize=True)
 image(os.path.join(BRAND_KIT, "background.png"), "assets/brand/kit", "background", fmt="jpg", quality=84)
+# The ribbon of light behind the menu and in the takeoff -> dunk wipe (css/style.css, #glow and #wipe). It is only
+# ever blended over the court with `screen`, so a JPEG is enough (well under 200 KB instead of a 1.9 MB PNG).
+# Its "black" is really about RGB 6, 8, 14 plus grain (up to ~16), which `screen` would add to the picture as a faint
+# lighter rectangle wherever the image's box ends on screen; black=16 crushes that to true black (no light).
+image(os.path.join(BRAND, "glow_ribbon.png"), "assets/brand", "glow_ribbon", max_w=1536, fmt="jpg", quality=85, black=16)
 for n in ["card_normal", "card_hover", "card_pressed", "key_normal", "key_hover", "key_pressed",
           "screen_bezel", "pill", "divider"]:
     image(os.path.join(BRAND_KIT, n + ".png"), "assets/brand/kit", n)

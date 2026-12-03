@@ -5,6 +5,7 @@ import { Court, DEFAULT_CAMERA } from "./court.js?v=31";
 import { CutoutLayer } from "./cutout.js?v=32";
 import { DIFFICULTY, DUNKS, TAKEOFFS } from "./data.js?v=29";
 import { LineFX } from "./fx.js?v=30";
+import { startGlow } from "./glow.js?v=1";
 import { Radio } from "./radio.js?v=36";
 import { DunkSfx } from "./sfx.js?v=37";
 import { play, unlock } from "./sound.js?v=35";
@@ -179,7 +180,7 @@ function card(label, { tip, right, disabled } = {}) {
 function placeTip(cardEl, tipEl) {
   const c = cardEl.getBoundingClientRect();
   const w = tipEl.offsetWidth;
-  const gap = 18;
+  const gap = 24;
   const radioRight = dock.getBoundingClientRect().right;
   let side = "right";
   if (c.right + gap + w > document.documentElement.clientWidth - 8) {
@@ -199,6 +200,105 @@ function showTakeoffs() {
   dunkList.hidden = true;
 }
 
+// ---- the wipe: choosing a takeoff sweeps a slanted band of light left to right across the screen; the takeoff list
+// is wiped away behind its soft edge and the dunk list revealed. CHANGE TAKEOFF / Esc / Backspace play the mirror
+// image. The look is all CSS (css/style.css, "the wipe"); this function only sets it up:
+//   1. a copy of the menu as it is now (.menu-ghost: position fixed, inert, no ids) stays where the menu was;
+//   2. `change` (showDunks / showTakeoffs) switches the real lists at once, so the page's state and layout are final
+//      from the first frame: keys, clicks and the page height never wait for the animation;
+//   3. both get a sliding gradient mask placed against the viewport (the same slanted edge for both), and the band
+//      of light (#wipe) is sized for the window. One measurement here, nothing per frame.
+// A wipe that is interrupted (another list change, a dunk picked, Back to Menu, a resize) simply ends at once:
+// endWipe() removes the copy and the classes, which is all there is to undo. With prefers-reduced-motion, or while
+// the menu is not plainly on screen, there is no wipe and the lists just switch.
+// html.wiping (+ html.wipe-back) is set while one runs (tests read it).
+// ?wipe=<seconds> freezes every wipe at that time, for screenshots; without it nothing here changes.
+const root = document.documentElement;
+const wipeLayer = $("#wipe");
+const wipeFreeze = (() => {
+  const t = parseFloat(new URLSearchParams(location.search).get("wipe"));
+  return t >= 0 ? t : null;
+})();
+if (wipeFreeze !== null) {
+  root.style.setProperty("--wipe-seek", -wipeFreeze + "s");
+  root.style.setProperty("--wipe-play", "paused");
+}
+const WIPE_VARS = ["--mw", "--mh", "--mx0", "--mx1", "--my"];
+let wipeGhost = null;
+let wipeTimer = 0;
+function endWipe() {
+  if (!root.classList.contains("wiping")) return;
+  clearTimeout(wipeTimer);
+  root.classList.remove("wiping", "wipe-back");
+  menu.classList.remove("wipe-a", "wipe-b", "wipe-in", "still");
+  for (const v of WIPE_VARS) menu.style.removeProperty(v);
+  if (wipeGhost) wipeGhost.remove();
+  wipeGhost = null;
+}
+function wipe(change, back = false) {
+  endWipe();
+  if (reducedMotion.matches || menu.hidden || !player.hidden || menu.dataset.pinned || menu.classList.contains("fading")) {
+    change();
+    return;
+  }
+  // the menu as it is now (this layout read also flushes the styles, so an interrupted wipe's animations are gone
+  // before the same classes are added again)
+  const r0 = menu.getBoundingClientRect();
+  const logo0 = menu.querySelector(".logo").getBoundingClientRect();
+  const copy = menu.cloneNode(true);
+  copy.removeAttribute("id");
+  for (const el of copy.querySelectorAll("[id]")) el.removeAttribute("id");
+  for (const el of copy.querySelectorAll("[hidden]")) el.remove();
+  const ghost = document.createElement("div");
+  ghost.className = "menu-ghost " + (back ? "wipe-a" : "wipe-b");
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.inert = true;
+  Object.assign(ghost.style, { left: r0.left + "px", top: r0.top + "px", width: r0.width + "px" });
+  ghost.appendChild(copy);
+
+  change();
+
+  const r1 = menu.getBoundingClientRect();
+  const logo1 = menu.querySelector(".logo").getBoundingClientRect();
+  const still = Math.abs(logo1.top - logo0.top) < 1 && Math.abs(logo1.left - logo0.left) < 1;
+  const W = root.clientWidth;
+  const H = window.innerHeight;
+  // The ribbon: as wide as the window, or wider when the window is tall, so the band spans its height. `m` is how
+  // far (in window widths) the edge and the band start and end beyond the sides: the band must be off screen there.
+  const rw = Math.max(W, (W >= H ? 1.778 : 1.35) * H);
+  const m = Math.max(0.6, (0.19 * rw + 0.25 * H) / W + 0.1);
+  wipeLayer.style.setProperty("--rw", rw + "px");
+  wipeLayer.style.setProperty("--rt", (0.5 + m) * W + "px");
+  // The masks: one box in viewport px for both, centred on the window and tall enough for either menu; the edge's
+  // centre runs from -m to 1 + m window widths.
+  const ext = Math.max(H / 2, H / 2 - Math.min(r0.top, r1.top), Math.max(r0.bottom, r1.bottom) - H / 2) + 200;
+  const mw = 2 * (1 + m) * W;
+  const place = (el, r) => {
+    el.style.setProperty("--mw", mw + "px");
+    el.style.setProperty("--mh", 2 * ext + "px");
+    el.style.setProperty("--mx0", W - mw - r.left + "px");
+    el.style.setProperty("--mx1", -r.left + "px");
+    el.style.setProperty("--my", H / 2 - ext - r.top + "px");
+  };
+  place(ghost, r0);
+  place(menu, r1);
+  copy.classList.toggle("still", still);
+  menu.classList.toggle("still", still);
+  menu.classList.add(back ? "wipe-b" : "wipe-a", "wipe-in");
+  menu.after(ghost);
+  wipeGhost = ghost;
+  root.classList.toggle("wipe-back", back);
+  root.classList.add("wiping");
+  if (wipeFreeze !== null) return; // frozen for a screenshot: stays until the next list change
+  // over when the band has crossed and the last row has settled (0.34 s + 55 ms per row + 0.6 s, as in the CSS)
+  const rows = (back ? takeoffList : dunkList).children.length + 2;
+  wipeTimer = setTimeout(endWipe, Math.max(1250, 340 + 55 * rows + 600) + 60);
+}
+window.addEventListener("resize", endWipe);
+// The second click of a double click lands on whatever the wipe has just put under the pointer (a dunk, usually):
+// ignore it while the wipe runs. Keys (card.click(), detail 0) and single clicks are never ignored.
+const strayClick = (e) => e.detail > 1 && root.classList.contains("wiping");
+
 // Dunks without a clip yet are left off the list (the rest move up). Set to false to show them as COMING SOON cards.
 const HIDE_MISSING = true;
 function showDunks(t) {
@@ -216,15 +316,17 @@ function showDunks(t) {
       ? `<span class="pill" style="--pill:${DIFFICULTY[d.difficulty]}">${d.difficulty}</span>`
       : `<span class="soon">COMING SOON</span>`;
     const b = card(d.label, { right, disabled: !has });
-    if (has) b.addEventListener("click", () => playDunk(d, t));
+    b.style.setProperty("--i", 3 + dunkList.children.length); // the order the rows settle in after the wipe
+    if (has) b.addEventListener("click", (e) => strayClick(e) || playDunk(d, t));
     dunkList.appendChild(b);
   }
   const back = document.createElement("button");
   back.type = "button";
   back.className = "key back-key";
   back.innerHTML = `<i class="icon i-back"></i>CHANGE TAKEOFF`;
+  back.style.setProperty("--i", 3 + dunkList.children.length);
   sfxOn(back, "back");
-  back.addEventListener("click", showTakeoffs);
+  back.addEventListener("click", (e) => strayClick(e) || wipe(showTakeoffs, true));
   dunkList.appendChild(back);
   takeoffList.hidden = true;
   dunkList.hidden = false;
@@ -261,6 +363,7 @@ function courtState(s) {
 }
 
 function playDunk(d, t) {
+  endWipe(); // a dunk picked mid-wipe: the wipe ends at once
   const key = `${d.key}${t.key}`;
   const my = ++flight;
   sfx.setClip(key); // silent until the clip plays (after the swoop)
@@ -320,6 +423,7 @@ function playDunk(d, t) {
 }
 
 function backToMenu() {
+  endWipe();
   const my = ++flight;
   sfx.setClip(null);
   if (cutoutLayer) cutoutLayer.setActive(false);
@@ -499,7 +603,7 @@ function menuKey(code) {
     const card = digit && takeoffList.querySelectorAll(".card")[digit[2] - 1];
     return card ? ["select", () => card.click()] : null;
   }
-  if (code === "Backspace" || code === "Escape") return ["back", () => showTakeoffs()];
+  if (code === "Backspace" || code === "Escape") return ["back", () => wipe(showTakeoffs, true)];
   const card = digit && dunkList.querySelectorAll(".card")[digit[2] - 1];
   if (!card) return null;
   return card.classList.contains("disabled") ? ["back", () => {}] : ["select", () => card.click()];
@@ -527,7 +631,8 @@ for (const t of TAKEOFFS) {
   const chev = document.createElement("i");
   chev.className = "icon i-chevron";
   const b = card(t.label, { tip: { title: t.title, text: t.tip }, right: chev });
-  b.addEventListener("click", () => showDunks(t));
+  b.style.setProperty("--i", 3 + takeoffList.children.length);
+  b.addEventListener("click", (e) => strayClick(e) || wipe(() => showDunks(t)));
   takeoffList.appendChild(b);
 }
 showTakeoffs();
@@ -623,3 +728,9 @@ function startCourt() {
   }
 }
 startCourt();
+// the ambient glow gives way around the mouse (js/glow.js); without it the CSS picture stays
+try {
+  startGlow("assets/brand/glow_ribbon.jpg?v=44");
+} catch (e) {
+  console.warn("Mouse-reactive glow unavailable:", e);
+}

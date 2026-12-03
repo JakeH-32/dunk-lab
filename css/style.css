@@ -14,6 +14,14 @@
   --muted: #a7adb5;
   --radio-w: clamp(255px, 20.4vw, 408px); /* 85% of the old size: a corner widget */
   --dock-h: 0px;
+  /* Tinted glass (cards, tips, keys): a cool graphite tint over a blurred, slightly saturated view of the court and
+     the glow behind, a lit top edge and a dark bottom edge. The tint alone still reads when the blur is unavailable
+     (during the wipe the menu is masked, which stops backdrop-filter from seeing the page behind). */
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.03) 45%, rgba(0, 0, 0, 0.12)), rgba(17, 22, 31, 0.56);
+  --glass-hot: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.05) 45%, rgba(0, 0, 0, 0.08)), rgba(30, 33, 40, 0.54);
+  --glass-down: linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.03)), rgba(12, 15, 21, 0.66);
+  --glass-blur: blur(14px) saturate(1.5);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(0, 0, 0, 0.42), 0 6px 20px rgba(0, 0, 0, 0.34);
 }
 
 * { box-sizing: border-box; }
@@ -103,7 +111,7 @@ html.court #cutout.on { opacity: 1; transition: opacity 0.5s ease-out; }
 
 button { font-family: inherit; }
 /* Saira at width 125 = Saira Expanded */
-.card-name, .pill, .soon, .key, .tip b, #explain b, #subtitle, #caption, .banner-station, .banner-track {
+.card-name, .pill, .soon, .key, .tip b, #explain b, .subtitle, #caption, .banner-station, .banner-track {
   font-family: Saira, Inter, sans-serif;
   font-stretch: 125%;
   font-variation-settings: "wdth" 125;
@@ -119,14 +127,15 @@ button { font-family: inherit; }
 
 /* ---------- menu ---------- */
 
-#menu { display: flex; flex-direction: column; align-items: center; width: 100%; }
+/* .menu and .subtitle are classes, not ids, because the wipe shows a copy of the menu for a moment (.menu-ghost) */
+.menu { display: flex; flex-direction: column; align-items: center; width: 100%; }
 
 .title { display: flex; flex-direction: column; align-items: center; }
 
 /* The gold wordmark, with a slow light sweep: a highlight gradient masked to the logo's shape. */
 .logo {
   position: relative;
-  width: min(600px, 88vw);
+  width: min(560px, 92vw); /* the wordmark, the rule and the cards share their left and right edges */
   aspect-ratio: 1202 / 147;
   margin: 10px 0 0;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
@@ -153,19 +162,23 @@ button { font-family: inherit; }
 }
 
 .divider {
-  width: min(620px, 86vw);
+  width: min(560px, 92vw);
   height: 12px;
   margin-top: 16px;
   border-image: url(../assets/brand/kit/divider.png) 0 11 fill / 0 6px stretch;
 }
 
-#subtitle {
+.subtitle {
   margin: 16px 0 22px;
-  color: var(--muted);
+  /* starts on the same line as the card labels (the cards' 32 px inset) */
+  width: min(560px, 92vw);
+  box-sizing: border-box;
+  padding-left: 32px;
+  color: #c3c8cf;
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.24em;
-  text-align: center;
+  text-align: left;
 }
 
 .list {
@@ -173,33 +186,37 @@ button { font-family: inherit; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 
 .card {
   position: relative;
   width: 100%;
-  min-height: 62px;
+  min-height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 30px;
-  border: 0;
-  background: none;
-  color: var(--text);
+  padding: 0 32px; /* the label and the arrow sit the same distance from their edges */
+  border: 1px solid rgba(226, 207, 159, 0.3);
+  border-radius: 16px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge);
+  color: #fff;
   font-size: 21px;
   text-align: left;
   cursor: pointer;
-  border-image: url(../assets/brand/kit/card_normal.png) 40 fill / 20px stretch;
+  transition: border-color 0.18s, background 0.18s;
 }
 .card-name { font-style: italic; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-.card:hover { border-image-source: url(../assets/brand/kit/card_hover.png); }
-.card:active { border-image-source: url(../assets/brand/kit/card_pressed.png); }
+.card:hover, .card:focus-visible { border-color: rgba(226, 207, 159, 0.9); background: var(--glass-hot); }
+.card:active { background: var(--glass-down); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5); }
 .card:active .card-name { transform: translateY(1px); }
 .card.disabled { cursor: default; }
 .card.disabled .card-name { color: #737a84; }
-.card.disabled:hover, .card.disabled:active { border-image-source: url(../assets/brand/kit/card_normal.png); }
+.card.disabled:hover, .card.disabled:active { border-color: rgba(226, 207, 159, 0.3); background: var(--glass); box-shadow: var(--glass-edge); }
 
 .card-right { display: flex; align-items: center; gap: 10px; }
 
@@ -222,28 +239,211 @@ button { font-family: inherit; }
 /* hover popup on the takeoff cards */
 .tip {
   position: absolute;
-  left: calc(100% + 18px);
-  top: 50%;
-  width: 270px;
-  padding: 22px 28px;
-  transform: translate(-6px, -50%);
-  border-image: url(../assets/brand/kit/card_hover.png) 40 fill / 16px stretch;
+  left: calc(100% + 24px);
+  top: -1px; /* its top edge lines up with its card's */
+  width: 288px;
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: 14px 24px 16px;
+  transform: translate(-6px, 0);
+  border: 1px solid rgba(226, 207, 159, 0.85);
+  border-radius: 14px;
+  background: var(--glass-hot);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s, transform 0.15s;
   font-weight: 400;
 }
 .tip b { display: block; color: var(--gold); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; }
-.tip span { display: block; margin-top: 7px; color: #ccd0d6; font: 400 14px/1.4 Inter, sans-serif; }
+.tip span { display: block; margin-top: 6px; color: #e3e6ea; font: 400 14px/1.4 Inter, sans-serif; text-wrap: balance; }
 /* shown on hover and on keyboard focus */
-.card:hover .tip, .card:focus-visible .tip { opacity: 1; transform: translate(0, -50%); }
+.card:hover .tip, .card:focus-visible .tip { opacity: 1; transform: translate(0, 0); }
 .card:hover, .card:focus-visible { z-index: 2; }
-.tip[data-side="left"] { left: auto; right: calc(100% + 18px); transform: translate(6px, -50%); }
-.card:hover .tip[data-side="left"], .card:focus-visible .tip[data-side="left"] { transform: translate(0, -50%); }
+.tip[data-side="left"] { left: auto; right: calc(100% + 24px); transform: translate(6px, 0); }
+.card:hover .tip[data-side="left"], .card:focus-visible .tip[data-side="left"] { transform: translate(0, 0); }
 .tip[data-side="below"] { left: 50%; top: calc(100% + 10px); transform: translate(-50%, -6px); }
 .card:hover .tip[data-side="below"], .card:focus-visible .tip[data-side="below"] { transform: translate(-50%, 0); }
 .tip[data-side="above"] { left: 50%; top: auto; bottom: calc(100% + 10px); transform: translate(-50%, 6px); }
 .card:hover .tip[data-side="above"], .card:focus-visible .tip[data-side="above"] { transform: translate(-50%, 0); }
+
+/* ---------- ambient glow and the takeoff / dunk wipe ---------- */
+/* One image, assets/brand/glow_ribbon.jpg: a grainy gold ribbon of light with a steel-blue fringe on black. It is
+   only ever added to the picture (mix-blend-mode: screen), so its black is "no light". This one rule is its only
+   CSS reference and index.html preloads the same URL, so it is requested once.
+   Only transform, opacity and mask-position animate here; js/main.js (wipe) measures once, when a wipe starts. */
+:root {
+  --wipe-dur: 1.25s;
+  --wipe-ease: cubic-bezier(0.62, 0.04, 0.2, 1);
+  --wipe-seek: 0s; /* ?wipe=<seconds> freezes the wipe at that time, for screenshots (js/main.js) */
+  --wipe-play: running;
+  --wipe-light: 0.5;
+  --glow: 0.5;
+}
+#glow, #wipe .ribbon { background: url(../assets/brand/glow_ribbon.jpg?v=44) center / cover no-repeat; }
+
+/* Ambient glow: over the court (or the static background), under the menu, drifting very slowly. It fades away when
+   a dunk is picked (body.playing is set as the swoop starts) and comes back with the menu. */
+#glow {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0;
+  visibility: hidden; /* not composited at all behind the player, or before the image has arrived */
+  transition: opacity 0.6s ease, visibility 0s 0.6s;
+  animation: glow-drift 22s ease-in-out infinite alternate;
+}
+html.glow #glow { opacity: var(--glow); visibility: visible; transition: opacity 0.9s ease, visibility 0s; }
+html.glow body.playing #glow { opacity: 0; visibility: hidden; transition: opacity 0.6s ease, visibility 0s 0.6s; animation-play-state: paused; }
+/* With a mouse the glow is drawn by js/glow.js on a canvas inside #glow, so the light can give way around the cursor;
+   the picture and its drift move into the shader, and the wipe's dip stays an opacity animation on #glow. */
+#glow canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+html.glow-gl #glow { background-image: none; animation: none; }
+html.glow.glow-gl.wiping #glow { animation: glow-dip var(--wipe-dur) ease-in-out var(--wipe-seek) both; animation-play-state: var(--wipe-play); }
+@keyframes glow-drift {
+  from { transform: rotate(var(--glow-rot, 0deg)) scale(1.04); }
+  to { transform: rotate(var(--glow-rot, 0deg)) scale(1.12) translate(-1.6%, 1.2%); }
+}
+/* Tall windows (phones): `cover` would crop the picture to its middle, where the ribbon is a level slab of light
+   right across the floor. Instead the whole picture is shown smaller and turned, with its edges feathered away, so
+   it is still a ribbon rising to the right with dark court around it. */
+@media (orientation: portrait) {
+  #glow {
+    --glow-h: 75vh;
+    --glow-rot: -32deg;
+    left: 50%;
+    right: auto;
+    top: 56%;
+    width: calc(var(--glow-h) * 1.5);
+    height: var(--glow-h);
+    margin: calc(var(--glow-h) / -2) 0 0 calc(var(--glow-h) * -0.75);
+    -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent 100%);
+    mask-image: radial-gradient(closest-side, #000 40%, transparent 100%);
+  }
+  @supports (height: 1lvh) {
+    #glow { --glow-h: 75lvh; }
+  }
+}
+
+/* The wipe. A slanted soft edge crosses the screen; the old menu is on one side of it and the new one on the other,
+   and the band of light rides on the edge and hides the seam.
+   - js/main.js switches the lists at once and leaves a copy of the old menu (.menu-ghost, position: fixed, where the
+     menu was), so the page's layout is final from the first frame: nothing jumps or scrolls during the wipe.
+   - Both wear a gradient mask much wider than the screen whose position slides (.wipe-a shows what is left of the
+     edge, .wipe-b what is right of it). The mask is sized and placed in px against the viewport (--mw, --mh, --mx0,
+     --mx1, --my, set per element by js/main.js), not against the element, so the two edges coincide exactly and
+     cross the whole window whatever the menu's own size.
+   - #wipe holds two copies of the ribbon (one a blurred echo), rotated and scaled, sweeping with the edge. */
+.menu-ghost { position: fixed; z-index: 1; margin: 0; pointer-events: none; }
+.wipe-a { -webkit-mask-image: linear-gradient(100deg, #000 0 48.6%, transparent 51.4% 100%); mask-image: linear-gradient(100deg, #000 0 48.6%, transparent 51.4% 100%); }
+.wipe-b { -webkit-mask-image: linear-gradient(100deg, transparent 0 48.6%, #000 51.4% 100%); mask-image: linear-gradient(100deg, transparent 0 48.6%, #000 51.4% 100%); }
+.wipe-a, .wipe-b {
+  -webkit-mask-size: var(--mw) var(--mh);
+  mask-size: var(--mw) var(--mh);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  mask-clip: no-clip; /* hover tips reach past the menu's own box */
+  animation: wipe-edge-f var(--wipe-dur) var(--wipe-ease) var(--wipe-seek) both;
+  animation-play-state: var(--wipe-play);
+}
+html.wipe-back .wipe-a, html.wipe-back .wipe-b { animation-name: wipe-edge-b; }
+@keyframes wipe-edge-f {
+  from { -webkit-mask-position: var(--mx0) var(--my); mask-position: var(--mx0) var(--my); }
+  to { -webkit-mask-position: var(--mx1) var(--my); mask-position: var(--mx1) var(--my); }
+}
+@keyframes wipe-edge-b {
+  from { -webkit-mask-position: var(--mx1) var(--my); mask-position: var(--mx1) var(--my); }
+  to { -webkit-mask-position: var(--mx0) var(--my); mask-position: var(--mx0) var(--my); }
+}
+
+#wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 11; /* light falls on everything, the radio too */
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  mix-blend-mode: screen;
+}
+/* Desktop: `scrollbar-gutter: stable` keeps a strip at the right edge that no fixed layer can paint, so light that
+   reached the edge ended in a dark stripe. The light fades out just before it instead (both sides of the wipe, so
+   the mirrored return matches; the glow's fade allows for its drift scale of up to 1.12). */
+@media (orientation: landscape) and (hover: hover) {
+  #wipe {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 110px, #000 calc(100% - 110px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 110px, #000 calc(100% - 110px), transparent);
+  }
+  #glow {
+    -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent 94%);
+    mask-image: linear-gradient(90deg, #000 80%, transparent 94%);
+  }
+}
+/* --rw (the ribbon's width) and --rt (how far its centre travels either side of the screen's centre) come from
+   js/main.js: the band has to span the window's height along the slant and be off screen at both ends. */
+#wipe .ribbon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--rw, 100vw);
+  height: calc(var(--rw, 100vw) / 1.5);
+  margin: calc(var(--rw, 100vw) / -3) 0 0 calc(var(--rw, 100vw) / -2);
+  --rot: -34deg;
+  --sc: 1.5;
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+}
+#wipe .ribbon.echo { --sc: 1.25; filter: blur(8px) brightness(0.5); }
+html.wiping #wipe { visibility: visible; animation: wipe-glow var(--wipe-dur) linear var(--wipe-seek) both; animation-play-state: var(--wipe-play); }
+html.wipe-back #wipe { transform: scaleX(-1); } /* going back: the mirror image, right to left */
+html.wiping #wipe .ribbon { animation: wipe-sweep var(--wipe-dur) var(--wipe-ease) var(--wipe-seek) both; animation-play-state: var(--wipe-play); }
+html.wiping #wipe .ribbon.echo { animation-delay: calc(var(--wipe-seek) + 0.09s); }
+@keyframes wipe-sweep {
+  from { transform: translateX(calc(var(--rt, 110vw) * -1)) rotate(var(--rot)) scale(var(--sc)); }
+  to { transform: translateX(var(--rt, 110vw)) rotate(var(--rot)) scale(var(--sc)); }
+}
+/* --wipe-light: how bright the band gets (1 = the picture at full strength, which read as a flash) */
+@keyframes wipe-glow { 0%, 100% { opacity: 0; } 12%, 88% { opacity: var(--wipe-light); } }
+/* the ambient glow dips while the band passes (the drift keeps running: same animation name, first in the list) */
+html.glow.wiping #glow {
+  animation: glow-drift 22s ease-in-out infinite alternate, glow-dip var(--wipe-dur) ease-in-out var(--wipe-seek) both;
+  animation-play-state: running, var(--wipe-play);
+}
+@keyframes glow-dip { 0%, 100% { opacity: var(--glow); } 45% { opacity: calc(var(--glow) * 0.4); } }
+
+/* the old menu drifts with the light and dims; the new one's rows settle in one after another just behind it.
+   .still: the title did not move (phones: the menu is top-aligned), so the logo and divider stay put. */
+html.wipe-back { --wipe-dir: -1; }
+.menu-ghost .logo, .menu-ghost .divider, .menu-ghost .subtitle, .menu-ghost .list {
+  animation: wipe-leave var(--wipe-dur) var(--wipe-ease) var(--wipe-seek) both;
+  animation-play-state: var(--wipe-play);
+}
+.menu.wipe-in .logo, .menu.wipe-in .divider, .menu.wipe-in .subtitle, .menu.wipe-in .list > * {
+  animation: wipe-settle 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--wipe-seek) + 0.34s + var(--i, 0) * 0.055s);
+  animation-play-state: var(--wipe-play);
+}
+.menu .divider { --i: 1; }
+.menu .subtitle { --i: 2; } /* the cards carry their own --i (js/main.js) */
+.still .logo, .still .divider { animation: none !important; }
+@keyframes wipe-settle { from { opacity: 0; transform: translateX(calc(var(--wipe-dir, 1) * -26px)); } to { opacity: 1; transform: none; } }
+@keyframes wipe-leave { from { opacity: 1; transform: none; } to { opacity: 0.4; transform: translateX(calc(var(--wipe-dir, 1) * 34px)); } }
+
+@media (max-width: 899px) {
+  #wipe .ribbon.echo { display: none; } /* phones: one ribbon layer, no blur */
+}
+@media (prefers-reduced-motion: reduce) {
+  /* no drift; js/main.js plays no wipe (the lists just switch) */
+  #glow, html.glow #glow, html.glow body.playing #glow { animation: none; transition: none; }
+}
 
 /* ---------- icons (white PNGs used as masks so CSS can colour them) ---------- */
 
@@ -278,18 +478,22 @@ button { font-family: inherit; }
   gap: 9px;
   min-height: 52px;
   padding: 14px 22px;
-  border: 0;
-  background: none;
-  color: var(--text);
+  border: 1px solid rgba(160, 168, 178, 0.36);
+  border-radius: 12px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge);
+  color: #fff;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.08em;
   white-space: nowrap;
   cursor: pointer;
-  border-image: url(../assets/brand/kit/key_normal.png) 24 fill / 12px stretch;
+  transition: border-color 0.18s, background 0.18s;
 }
-.key:hover { border-image-source: url(../assets/brand/kit/key_hover.png); }
-.key:active { border-image-source: url(../assets/brand/kit/key_pressed.png); padding-top: 15px; padding-bottom: 13px; }
+.key:hover { border-color: rgba(226, 207, 159, 0.8); background: var(--glass-hot); }
+.key:active { background: var(--glass-down); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5); padding-top: 15px; padding-bottom: 13px; }
 
 .back-key { width: 250px; margin-top: 10px; font-weight: 500; letter-spacing: 0.12em; }
 .controls .key { min-width: 0; padding-left: 14px; padding-right: 14px; } /* clear of the 12 px chrome rim */
@@ -622,8 +826,9 @@ html.court #frame:not(.landed) #sfx-toggle { opacity: 0; pointer-events: none; }
   #app { padding: 18px 10px calc(var(--dock-h) + 18px); place-items: start center; }
   #radio-dock { left: 50%; top: auto; transform: translateX(-50%); bottom: max(8px, env(safe-area-inset-bottom)); flex-direction: column; }
   .banner { margin: 0 0 1.5cqw; }
-  .card { font-size: 18px; min-height: 56px; padding: 12px 24px; }
-  #subtitle { font-size: 11px; margin: 14px 0 16px; letter-spacing: 0.14em; }
+  .card { font-size: 18px; min-height: 56px; padding: 0 24px; }
+  .list { gap: 12px; }
+  .subtitle { font-size: 11px; margin: 14px 0 16px; padding-left: 24px; letter-spacing: 0.14em; }
   .key { font-size: 11px; letter-spacing: 0.06em; padding: 12px 10px; gap: 6px; }
   .controls { gap: 8px; grid-template-columns: repeat(2, 1fr); }
   #key-slow { grid-column: span 2; }
@@ -732,14 +937,15 @@ html.court #frame:not(.landed) #sfx-toggle { opacity: 0; pointer-events: none; }
 }
 
 @media (hover: none) {
-  .card:hover { border-image-source: url(../assets/brand/kit/card_normal.png); }
-  .key:hover { border-image-source: url(../assets/brand/kit/key_normal.png); }
+  .card:hover { border-color: rgba(226, 207, 159, 0.3); background: var(--glass); }
+  .key:hover { border-color: rgba(160, 168, 178, 0.36); background: var(--glass); }
 }
 
 /* ---------- black outline on white text ---------- */
 /* The stroke is drawn behind the fill (paint-order), so only its outer half shows: about 0.06em, which scales with
    each text size like the Unreal build's outlines (size / 16 px). */
-.card-name, .pill, .key, .tip span, #explain span, .banner-station, .rkey {
+/* (the cards, keys, pills and tips lost theirs on 2026-12-03: on the glass they read cleaner without it) */
+.banner-station, .rkey {
   -webkit-text-stroke: 0.12em #000;
   paint-order: stroke fill;
 }

@@ -7,6 +7,20 @@ corner. This is the browser version of my Unreal Engine 5 class project. It runs
 
 - **Menu:** takeoff style (One Foot, Two Foot, Off Vert), then the dunk. Dunks without a clip yet
   are left off the list (`HIDE_MISSING` in `js/main.js`; set it to false to show them as "COMING SOON").
+- **Glow and wipe:** a soft, grainy ribbon of gold light with a steel-blue fringe (`assets/brand/glow_ribbon.jpg`)
+  lies over the court behind the menu, blended with `screen` at 50% and drifting very slowly. It fades out when the
+  swoop into a dunk starts and comes back with the menu.
+  - Choosing a takeoff sweeps a slanted band of the same light left to right in about 1.25 s. The takeoff list is
+    wiped away behind the band's soft edge and the dunk list appears, its rows settling in one after another.
+    CHANGE TAKEOFF, Esc and Backspace play the mirror image. Back to Menu from the player has no wipe.
+  - How (`wipe` in `js/main.js`, "the wipe" in `css/style.css`): the lists switch at once, and a copy of the old
+    menu stays on screen where it was (`position: fixed`), so the page never jumps or scrolls and keys work right
+    away. The copy and the menu wear the same sliding gradient mask, placed against the window, one showing each
+    side of the edge. Only `transform`, `opacity` and `mask-position` animate, and the image is fetched once.
+  - A wipe that is interrupted (another key, a dunk picked, a resize) ends at once. The second click of a double
+    click is ignored while a wipe runs. Phones use one ribbon instead of two, and in tall windows the glow is the
+    whole picture turned and feathered instead of a crop. With `prefers-reduced-motion` there is no wipe and no drift.
+  - `?wipe=0.5` freezes every wipe at that many seconds, for screenshots.
 - **Player:** looping clip in a chrome monitor frame, with View, Replay, Pause/Play and Back.
 - **VIEW (GPU line art, WebGL2):** seven line-art views, after the ON COURT view (see Live court
   below). Each has a short explanation beside the video.
